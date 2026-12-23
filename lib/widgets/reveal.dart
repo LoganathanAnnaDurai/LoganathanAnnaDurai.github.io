@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
+
 class Reveal extends StatefulWidget {
   const Reveal({
     super.key,
@@ -115,11 +117,11 @@ class _HoverLiftState extends State<HoverLift> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.radius),
           boxShadow: _hover
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x335EEAD4),
+                    color: Palette.of(context).accent.withValues(alpha: 0.22),
                     blurRadius: 28,
-                    offset: Offset(0, 16),
+                    offset: const Offset(0, 16),
                   ),
                 ]
               : const [],

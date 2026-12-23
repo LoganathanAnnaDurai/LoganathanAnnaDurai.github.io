@@ -24,6 +24,12 @@
       background: #07090D;
       color: #F4F1EA;
     }
+    @media (prefers-color-scheme: light) {
+      html, body {
+        background: #F4F0E8;
+        color: #161B22;
+      }
+    }
     #boot {
       position: fixed;
       inset: 0;
@@ -70,12 +76,14 @@
     </div>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
+    function hideBoot() {
       var boot = document.getElementById('boot');
       if (!boot) return;
       boot.style.opacity = '0';
       setTimeout(function () { boot.remove(); }, 420);
-    });
+    }
+    window.addEventListener('flutter-first-frame', hideBoot);
+    setTimeout(hideBoot, 3500);
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

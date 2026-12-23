@@ -29,12 +29,13 @@ class _AtmosphereState extends State<Atmosphere> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
           return CustomPaint(
-            painter: _AtmospherePainter(_controller.value),
+            painter: _AtmospherePainter(_controller.value, palette),
             size: Size.infinite,
           );
         },
@@ -44,13 +45,14 @@ class _AtmosphereState extends State<Atmosphere> with SingleTickerProviderStateM
 }
 
 class _AtmospherePainter extends CustomPainter {
-  _AtmospherePainter(this.t);
+  _AtmospherePainter(this.t, this.palette);
 
   final double t;
+  final Palette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.bg);
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.bg);
 
     void orb(Offset center, double radius, Color color) {
       final paint = Paint()
@@ -66,21 +68,21 @@ class _AtmospherePainter extends CustomPainter {
     orb(
       Offset(size.width * 0.18 + drift * 36, size.height * 0.16 + drift2 * 24),
       size.shortestSide * 0.42,
-      const Color(0x335EEAD4),
+      palette.orbTeal,
     );
     orb(
       Offset(size.width * 0.86 + drift2 * 28, size.height * 0.12 + drift * 18),
       size.shortestSide * 0.34,
-      const Color(0x2EE8B86D),
+      palette.orbGold,
     );
     orb(
       Offset(size.width * 0.72 + drift * 22, size.height * 0.78 + drift2 * 30),
       size.shortestSide * 0.38,
-      const Color(0x225EEAD4),
+      palette.orbTeal,
     );
 
     final grid = Paint()
-      ..color = const Color(0x14FFFFFF)
+      ..color = palette.grid
       ..strokeWidth = 1;
     const step = 56.0;
     for (double x = 0; x < size.width; x += step) {
@@ -92,5 +94,7 @@ class _AtmospherePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _AtmospherePainter oldDelegate) => oldDelegate.t != t;
+  bool shouldRepaint(covariant _AtmospherePainter oldDelegate) {
+    return oldDelegate.t != t || oldDelegate.palette != palette;
+  }
 }

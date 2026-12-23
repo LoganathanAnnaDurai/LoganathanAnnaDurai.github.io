@@ -9,7 +9,14 @@ import 'widgets/atmosphere.dart';
 import 'widgets/reveal.dart';
 
 class PortfolioPage extends StatefulWidget {
-  const PortfolioPage({super.key});
+  const PortfolioPage({
+    super.key,
+    required this.dark,
+    required this.onToggleTheme,
+  });
+
+  final bool dark;
+  final VoidCallback onToggleTheme;
 
   @override
   State<PortfolioPage> createState() => _PortfolioPageState();
@@ -89,8 +96,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 980;
 
+    final palette = Palette.of(context);
+
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: palette.bg,
       body: Stack(
         children: [
           const Positioned.fill(child: Atmosphere()),
@@ -98,9 +107,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
             children: [
               _NavBar(
                 wide: wide,
+                dark: widget.dark,
                 active: _active,
                 menuOpen: _menuOpen,
                 onToggleMenu: () => setState(() => _menuOpen = !_menuOpen),
+                onToggleTheme: widget.onToggleTheme,
                 onHome: () => _go(_home),
                 onAbout: () => _go(_about),
                 onSkills: () => _go(_skills),
@@ -187,7 +198,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 42),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1160),
@@ -201,9 +212,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
 class _NavBar extends StatelessWidget {
   const _NavBar({
     required this.wide,
+    required this.dark,
     required this.active,
     required this.menuOpen,
     required this.onToggleMenu,
+    required this.onToggleTheme,
     required this.onHome,
     required this.onAbout,
     required this.onSkills,
@@ -213,9 +226,11 @@ class _NavBar extends StatelessWidget {
   });
 
   final bool wide;
+  final bool dark;
   final String active;
   final bool menuOpen;
   final VoidCallback onToggleMenu;
+  final VoidCallback onToggleTheme;
   final VoidCallback onHome;
   final VoidCallback onAbout;
   final VoidCallback onSkills;
@@ -225,6 +240,7 @@ class _NavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     final links = [
       ('Home', onHome),
       ('About', onAbout),
@@ -238,10 +254,10 @@ class _NavBar extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          decoration: const BoxDecoration(
-            color: Color(0xB307090D),
-            border: Border(bottom: BorderSide(color: Color(0x332A3340))),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          decoration: BoxDecoration(
+            color: palette.nav,
+            border: Border(bottom: BorderSide(color: palette.line)),
           ),
           child: Center(
             child: ConstrainedBox(
@@ -260,8 +276,13 @@ class _NavBar extends StatelessWidget {
                         active: active == link.$1,
                         onTap: link.$2,
                       ),
-                    )
-                  else
+                    ),
+                  IconButton(
+                    tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
+                    onPressed: onToggleTheme,
+                    icon: Icon(dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+                  ),
+                  if (!wide)
                     IconButton(
                       tooltip: 'Menu',
                       onPressed: onToggleMenu,
@@ -290,24 +311,24 @@ class _BrandMark extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.accent),
-            color: const Color(0x145EEAD4),
+            border: Border.all(color: Palette.of(context).accent),
+            color: Palette.of(context).accentSoft,
           ),
-          child: const Text(
+          child: Text(
             'LA',
             style: TextStyle(
-              color: AppColors.accent,
+              color: Palette.of(context).accent,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
             ),
           ),
         ),
         const SizedBox(width: 12),
-        const Column(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Loganathan A', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            Text('Flutter and Java', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            const Text('Loganathan A', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+            Text('Flutter and Java', style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
           ],
         ),
       ],
@@ -331,7 +352,7 @@ class _NavLinkState extends State<_NavLink> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.active || _hover ? AppColors.text : AppColors.muted;
+    final color = widget.active || _hover ? Palette.of(context).text : Palette.of(context).muted;
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -340,14 +361,14 @@ class _NavLinkState extends State<_NavLink> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(widget.label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+            Text(widget.label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 4),
             AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               height: 2,
               width: widget.active ? 18 : 0,
               decoration: BoxDecoration(
-                color: AppColors.accent,
+                color: Palette.of(context).accent,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -394,7 +415,7 @@ class _MobileMenu extends StatelessWidget {
       child: GestureDetector(
         onTap: onClose,
         child: ColoredBox(
-          color: const Color(0xCC07090D),
+          color: Palette.of(context).overlay,
           child: Align(
             alignment: Alignment.topCenter,
             child: Padding(
@@ -410,7 +431,7 @@ class _MobileMenu extends StatelessWidget {
                           title: Text(
                             link.$1,
                             style: TextStyle(
-                              color: active == link.$1 ? AppColors.accent : AppColors.text,
+                              color: active == link.$1 ? Palette.of(context).accent : Palette.of(context).text,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -441,13 +462,13 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleSize = wide ? 84.0 : 46.0;
+    final titleSize = wide ? 48.0 : 34.0;
     final intro = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           '3.5 years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
-          style: TextStyle(fontSize: 18, height: 1.6, color: AppColors.muted),
+          style: TextStyle(fontSize: 15, height: 1.6, color: Palette.of(context).muted),
         )
             .animate()
             .fadeIn(delay: 240.ms, duration: 650.ms)
@@ -498,11 +519,11 @@ class _Hero extends StatelessWidget {
             .fadeIn(delay: 80.ms, duration: 650.ms)
             .slideY(begin: 0.16, curve: Curves.easeOutCubic),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Mobile Developer  ·  Flutter and Java',
           style: TextStyle(
-            fontSize: 22,
-            color: AppColors.gold,
+            fontSize: 16,
+            color: Palette.of(context).gold,
             fontWeight: FontWeight.w700,
           ),
         )
@@ -567,9 +588,9 @@ class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerP
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0x1A5EEAD4),
+        color: Palette.of(context).accentSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x665EEAD4)),
+        border: Border.all(color: Palette.of(context).accent.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -579,13 +600,13 @@ class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerP
             child: Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: Palette.of(context).accent, shape: BoxShape.circle),
             ),
           ),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Available for Flutter and Java roles',
-            style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700),
+            style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 13),
           ),
         ],
       ),
@@ -604,14 +625,14 @@ class _HeroStats extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('AT A GLANCE', style: TextStyle(color: AppColors.accent, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12)),
-            const SizedBox(height: 22),
+            Text('AT A GLANCE', style: TextStyle(color: Palette.of(context).accent, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 11)),
+            const SizedBox(height: 18),
             const _CountStat(value: 3.5, suffix: '', label: 'Years of experience', decimals: 1),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             const _CountStat(value: 2, suffix: '', label: 'Store releases, Android and iOS'),
-            const SizedBox(height: 18),
-            Text('Chennai', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.accent, fontSize: 32)),
-            const Text('Tamil Nadu, India', style: TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 14),
+            Text('Chennai', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Palette.of(context).accent, fontSize: 24)),
+            Text('Tamil Nadu, India', style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
           ],
         ),
       ),
@@ -648,9 +669,9 @@ class _CountStat extends StatelessWidget {
           children: [
             Text(
               '$text$suffix',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.accent, fontSize: 36),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Palette.of(context).accent, fontSize: 28),
             ),
-            Text(label, style: const TextStyle(color: AppColors.muted)),
+            Text(label, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
           ],
         );
       },
@@ -665,19 +686,19 @@ class _About extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const copy = Column(
+    final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
-        SizedBox(height: 18),
+        const _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
+        const SizedBox(height: 16),
         Text(
           'Mobile Developer with 3.5 years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
-          style: TextStyle(fontSize: 16.5, height: 1.7, color: AppColors.muted),
+          style: TextStyle(fontSize: 15, height: 1.65, color: Palette.of(context).muted),
         ),
-        SizedBox(height: 14),
+        const SizedBox(height: 12),
         Text(
           'Hands-on across requirement discussion, interface development, API integration, data validation, debugging, and production support.',
-          style: TextStyle(fontSize: 16.5, height: 1.7, color: AppColors.muted),
+          style: TextStyle(fontSize: 15, height: 1.65, color: Palette.of(context).muted),
         ),
       ],
     );
@@ -693,17 +714,17 @@ class _About extends StatelessWidget {
     );
 
     if (!wide) {
-      return const Column(
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [copy, SizedBox(height: 22), facts],
+        children: [copy, const SizedBox(height: 22), facts],
       );
     }
 
-    return const Row(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(flex: 7, child: copy),
-        SizedBox(width: 28),
+        const SizedBox(width: 28),
         Expanded(flex: 4, child: facts),
       ],
     );
@@ -725,11 +746,11 @@ class _FactCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: const TextStyle(color: AppColors.gold, fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+            Text(label.toUpperCase(), style: TextStyle(color: Palette.of(context).gold, fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 4),
-            Text(detail, style: const TextStyle(color: AppColors.muted)),
+            Text(detail, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
           ],
         ),
       ),
@@ -900,9 +921,9 @@ class _Contact extends StatelessWidget {
       children: [
         const _Heading(kicker: '06  Contact', title: 'Let’s talk'),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Open to Flutter and Java roles. Reach out by email, phone, LinkedIn, or Naukri.',
-          style: TextStyle(color: AppColors.muted, fontSize: 16, height: 1.5),
+          style: TextStyle(color: Palette.of(context).muted, fontSize: 15, height: 1.5),
         ),
         const SizedBox(height: 22),
         LayoutBuilder(
@@ -954,11 +975,11 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(22, 8, 22, 42),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
       child: Text(
         'Loganathan A  ·  Flutter and Java  ·  Chennai',
-        style: TextStyle(color: AppColors.muted),
+        style: TextStyle(color: Palette.of(context).muted, fontSize: 13),
       ),
     );
   }
@@ -975,7 +996,7 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(kicker, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        Text(kicker, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w800, letterSpacing: 1.2, fontSize: 12)),
         const SizedBox(height: 8),
         Text(title, style: Theme.of(context).textTheme.headlineMedium),
       ],
@@ -999,9 +1020,9 @@ class _Glass extends StatelessWidget {
           width: double.infinity,
           padding: padding,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Palette.of(context).surface,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0x332A3340)),
+            border: Border.all(color: Palette.of(context).line),
           ),
           child: child,
         ),
@@ -1020,11 +1041,11 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C121A),
+        color: Palette.of(context).pill,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFF2A3340)),
+        border: Border.all(color: Palette.of(context).line),
       ),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
     );
   }
 }
@@ -1050,11 +1071,11 @@ class _ProjectCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(index, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+            Text(index, style: TextStyle(color: Palette.of(context).gold, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontSize: 12)),
             const SizedBox(height: 10),
-            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 26)),
+            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20)),
             const SizedBox(height: 6),
-            Text(stack, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+            Text(stack, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 13)),
             const SizedBox(height: 16),
             for (final point in points)
               Padding(
@@ -1062,12 +1083,12 @@ class _ProjectCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 7),
-                      child: Icon(Icons.circle, size: 7, color: AppColors.accent),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 7),
+                      child: Icon(Icons.circle, size: 7, color: Palette.of(context).accent),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(point, style: const TextStyle(height: 1.5, color: AppColors.muted))),
+                    Expanded(child: Text(point, style: TextStyle(height: 1.5, color: Palette.of(context).muted, fontSize: 14))),
                   ],
                 ),
               ),
@@ -1108,20 +1129,20 @@ class _Job extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0x1AE8B86D),
+                    color: Palette.of(context).goldSoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(period, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+                  child: Text(period, style: TextStyle(color: Palette.of(context).gold, fontWeight: FontWeight.w700, fontSize: 12)),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(company, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+            Text(company, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 14)),
             const SizedBox(height: 14),
             for (final point in points)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(point, style: const TextStyle(height: 1.5, color: AppColors.muted)),
+                child: Text(point, style: TextStyle(height: 1.5, color: Palette.of(context).muted, fontSize: 14)),
               ),
           ],
         ),
@@ -1163,22 +1184,22 @@ class _ContactTile extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0x145EEAD4),
+                      color: Palette.of(context).accentSoft,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(icon, color: AppColors.accent),
+                    child: Icon(icon, color: Palette.of(context).accent),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-                        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(label, style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
+                        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.muted),
+                  Icon(Icons.arrow_outward_rounded, size: 18, color: Palette.of(context).muted),
                 ],
               ),
             ),
@@ -1211,8 +1232,8 @@ class _GlowButtonState extends State<_GlowButton> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = widget.filled ? AppColors.accent : Colors.transparent;
-    final fg = widget.filled ? const Color(0xFF06221C) : AppColors.text;
+    final bg = widget.filled ? Palette.of(context).accent : Colors.transparent;
+    final fg = widget.filled ? Palette.of(context).onAccent : Palette.of(context).text;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -1227,7 +1248,7 @@ class _GlowButtonState extends State<_GlowButton> {
             boxShadow: _hover
                 ? [
                     BoxShadow(
-                      color: AppColors.accent.withValues(alpha: widget.filled ? 0.35 : 0.16),
+                      color: Palette.of(context).accent.withValues(alpha: widget.filled ? 0.35 : 0.16),
                       blurRadius: 22,
                     ),
                   ]
@@ -1241,7 +1262,7 @@ class _GlowButtonState extends State<_GlowButton> {
                   style: FilledButton.styleFrom(
                     backgroundColor: bg,
                     foregroundColor: fg,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 )
@@ -1251,8 +1272,8 @@ class _GlowButtonState extends State<_GlowButton> {
                   label: Text(widget.label),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: fg,
-                    side: const BorderSide(color: AppColors.accent),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    side: BorderSide(color: Palette.of(context).accent),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
