@@ -6,5 +6,6 @@ void main() {
     await tester.pumpWidget(const PortfolioApp());
     await tester.pump();
     expect(find.text('Loganathan A'), findsWidgets);
+    await tester.pump(const Duration(seconds: 2));
   });
 }

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Loganathan A">
+  <rect width="64" height="64" rx="16" fill="#07090D"/>
+  <rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#5EEAD4" stroke-width="2.5"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#5EEAD4">LA</text>
+</svg>

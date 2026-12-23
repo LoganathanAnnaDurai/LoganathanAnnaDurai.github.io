@@ -1,11 +1,11 @@
 {
-    "name": "loganathan_portfolio",
-    "short_name": "loganathan_portfolio",
+    "name": "Loganathan A",
+    "short_name": "Loganathan A",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#07090D",
+    "theme_color": "#07090D",
+    "description": "Loganathan A, Mobile Developer with Flutter and Java.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

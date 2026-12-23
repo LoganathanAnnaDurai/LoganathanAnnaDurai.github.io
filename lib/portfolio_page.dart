@@ -1,5 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'app_theme.dart';
+import 'widgets/atmosphere.dart';
+import 'widgets/reveal.dart';
 
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
@@ -16,23 +23,55 @@ class _PortfolioPageState extends State<PortfolioPage> {
   final _projects = GlobalKey();
   final _experience = GlobalKey();
   final _contact = GlobalKey();
+  String _active = 'Home';
+  bool _menuOpen = false;
 
-  static const _ink = Color(0xFF071018);
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_syncActive);
+  }
 
   @override
   void dispose() {
+    _scroll.removeListener(_syncActive);
     _scroll.dispose();
     super.dispose();
   }
 
+  void _syncActive() {
+    final sections = <(String, GlobalKey)>[
+      ('Home', _home),
+      ('About', _about),
+      ('Skills', _skills),
+      ('Projects', _projects),
+      ('Experience', _experience),
+      ('Contact', _contact),
+    ];
+    String current = 'Home';
+    for (final section in sections) {
+      final ctx = section.$2.currentContext;
+      if (ctx == null) continue;
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+      if (box.localToGlobal(Offset.zero).dy <= 140) {
+        current = section.$1;
+      }
+    }
+    if (current != _active) {
+      setState(() => _active = current);
+    }
+  }
+
   Future<void> _go(GlobalKey key) async {
+    setState(() => _menuOpen = false);
     final target = key.currentContext;
     if (target == null) return;
     await Scrollable.ensureVisible(
       target,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 720),
       curve: Curves.easeOutCubic,
-      alignment: 0.08,
+      alignment: 0.06,
     );
   }
 
@@ -48,47 +87,97 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 920;
+    final wide = MediaQuery.sizeOf(context).width >= 980;
 
     return Scaffold(
-      backgroundColor: _ink,
-      body: Column(
+      backgroundColor: AppColors.bg,
+      body: Stack(
         children: [
-          _NavBar(
-            wide: wide,
-            onHome: () => _go(_home),
-            onAbout: () => _go(_about),
-            onSkills: () => _go(_skills),
-            onProjects: () => _go(_projects),
-            onExperience: () => _go(_experience),
-            onContact: () => _go(_contact),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _scroll,
-              child: Column(
-                children: [
-                  _section(
-                    key: _home,
-                    child: _Hero(
-                      wide: wide,
-                      onResume: _downloadResume,
-                      onContact: () => _go(_contact),
-                    ),
-                  ),
-                  _section(key: _about, child: const _About()),
-                  _section(key: _skills, child: const _Skills()),
-                  _section(key: _projects, child: const _Projects()),
-                  _section(key: _experience, child: const _Experience()),
-                  _section(
-                    key: _contact,
-                    child: _Contact(onOpen: _open),
-                  ),
-                  const _Footer(),
-                ],
+          const Positioned.fill(child: Atmosphere()),
+          Column(
+            children: [
+              _NavBar(
+                wide: wide,
+                active: _active,
+                menuOpen: _menuOpen,
+                onToggleMenu: () => setState(() => _menuOpen = !_menuOpen),
+                onHome: () => _go(_home),
+                onAbout: () => _go(_about),
+                onSkills: () => _go(_skills),
+                onProjects: () => _go(_projects),
+                onExperience: () => _go(_experience),
+                onContact: () => _go(_contact),
               ),
-            ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  child: Column(
+                    children: [
+                      _section(
+                        key: _home,
+                        child: _Hero(
+                          wide: wide,
+                          onResume: _downloadResume,
+                          onContact: () => _go(_contact),
+                        ),
+                      ),
+                      _section(
+                        key: _about,
+                        child: Reveal(
+                          controller: _scroll,
+                          child: _About(wide: wide),
+                        ),
+                      ),
+                      _section(
+                        key: _skills,
+                        child: Reveal(
+                          controller: _scroll,
+                          delay: const Duration(milliseconds: 80),
+                          child: const _Skills(),
+                        ),
+                      ),
+                      _section(
+                        key: _projects,
+                        child: Reveal(
+                          controller: _scroll,
+                          delay: const Duration(milliseconds: 80),
+                          child: _Projects(wide: wide),
+                        ),
+                      ),
+                      _section(
+                        key: _experience,
+                        child: Reveal(
+                          controller: _scroll,
+                          delay: const Duration(milliseconds: 80),
+                          child: const _Experience(),
+                        ),
+                      ),
+                      _section(
+                        key: _contact,
+                        child: Reveal(
+                          controller: _scroll,
+                          delay: const Duration(milliseconds: 80),
+                          child: _Contact(onOpen: _open),
+                        ),
+                      ),
+                      const _Footer(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
+          if (!wide && _menuOpen)
+            _MobileMenu(
+              active: _active,
+              onClose: () => setState(() => _menuOpen = false),
+              onHome: () => _go(_home),
+              onAbout: () => _go(_about),
+              onSkills: () => _go(_skills),
+              onProjects: () => _go(_projects),
+              onExperience: () => _go(_experience),
+              onContact: () => _go(_contact),
+            ),
         ],
       ),
     );
@@ -98,10 +187,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 42),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: 1160),
           child: child,
         ),
       ),
@@ -112,6 +201,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
 class _NavBar extends StatelessWidget {
   const _NavBar({
     required this.wide,
+    required this.active,
+    required this.menuOpen,
+    required this.onToggleMenu,
     required this.onHome,
     required this.onAbout,
     required this.onSkills,
@@ -121,6 +213,9 @@ class _NavBar extends StatelessWidget {
   });
 
   final bool wide;
+  final String active;
+  final bool menuOpen;
+  final VoidCallback onToggleMenu;
   final VoidCallback onHome;
   final VoidCallback onAbout;
   final VoidCallback onSkills;
@@ -139,56 +234,197 @@ class _NavBar extends StatelessWidget {
       ('Contact', onContact),
     ];
 
-    return Material(
-      color: const Color(0xE6071018),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFF243444))),
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: Row(
-              children: [
-                const Text(
-                  'LA',
-                  style: TextStyle(
-                    color: Color(0xFF3EE0C5),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 22,
-                    letterSpacing: 1.2,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          decoration: const BoxDecoration(
+            color: Color(0xB307090D),
+            border: Border(bottom: BorderSide(color: Color(0x332A3340))),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1160),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: onHome,
+                    child: const _BrandMark(),
                   ),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Loganathan A',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                  ),
-                ),
-                if (wide)
-                  ...links.map(
-                    (link) => TextButton(
-                      onPressed: link.$2,
-                      child: Text(link.$1),
+                  const Spacer(),
+                  if (wide)
+                    ...links.map(
+                      (link) => _NavLink(
+                        label: link.$1,
+                        active: active == link.$1,
+                        onTap: link.$2,
+                      ),
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Menu',
+                      onPressed: onToggleMenu,
+                      icon: Icon(menuOpen ? Icons.close_rounded : Icons.menu_rounded),
                     ),
-                  )
-                else
-                  PopupMenuButton<VoidCallback>(
-                    tooltip: 'Menu',
-                    onSelected: (action) => action(),
-                    itemBuilder: (context) => [
-                      for (final link in links)
-                        PopupMenuItem(value: link.$2, child: Text(link.$1)),
-                    ],
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.accent),
+            color: const Color(0x145EEAD4),
+          ),
+          child: const Text(
+            'LA',
+            style: TextStyle(
+              color: AppColors.accent,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Loganathan A', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            Text('Flutter and Java', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _NavLink extends StatefulWidget {
+  const _NavLink({required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  State<_NavLink> createState() => _NavLinkState();
+}
+
+class _NavLinkState extends State<_NavLink> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.active || _hover ? AppColors.text : AppColors.muted;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: TextButton(
+        onPressed: widget.onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 2,
+              width: widget.active ? 18 : 0,
+              decoration: BoxDecoration(
+                color: AppColors.accent,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileMenu extends StatelessWidget {
+  const _MobileMenu({
+    required this.active,
+    required this.onClose,
+    required this.onHome,
+    required this.onAbout,
+    required this.onSkills,
+    required this.onProjects,
+    required this.onExperience,
+    required this.onContact,
+  });
+
+  final String active;
+  final VoidCallback onClose;
+  final VoidCallback onHome;
+  final VoidCallback onAbout;
+  final VoidCallback onSkills;
+  final VoidCallback onProjects;
+  final VoidCallback onExperience;
+  final VoidCallback onContact;
+
+  @override
+  Widget build(BuildContext context) {
+    final links = [
+      ('Home', onHome),
+      ('About', onAbout),
+      ('Skills', onSkills),
+      ('Projects', onProjects),
+      ('Experience', onExperience),
+      ('Contact', onContact),
+    ];
+
+    return Positioned.fill(
+      child: GestureDetector(
+        onTap: onClose,
+        child: ColoredBox(
+          color: const Color(0xCC07090D),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 84, 18, 18),
+              child: GestureDetector(
+                onTap: () {},
+                child: _Glass(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final link in links)
+                        ListTile(
+                          title: Text(
+                            link.$1,
+                            style: TextStyle(
+                              color: active == link.$1 ? AppColors.accent : AppColors.text,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onTap: link.$2,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ).animate().fadeIn(duration: 180.ms);
   }
 }
 
@@ -205,151 +441,298 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final titleSize = wide ? 84.0 : 46.0;
     final intro = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0x223EE0C5),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0x553EE0C5)),
-          ),
-          child: const Text(
-            'Available for Flutter and Java roles',
-            style: TextStyle(color: Color(0xFF3EE0C5), fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          'Loganathan A',
-          style: TextStyle(fontSize: 52, height: 1.05, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Mobile Developer  |  Flutter and Java',
-          style: TextStyle(fontSize: 22, color: Color(0xFFF2B84B), fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 16),
         const Text(
           '3.5 years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
-          style: TextStyle(fontSize: 17, height: 1.55, color: Color(0xFF9BB0C3)),
-        ),
-        const SizedBox(height: 26),
+          style: TextStyle(fontSize: 18, height: 1.6, color: AppColors.muted),
+        )
+            .animate()
+            .fadeIn(delay: 240.ms, duration: 650.ms)
+            .slideY(begin: 0.12, curve: Curves.easeOutCubic),
+        const SizedBox(height: 30),
         Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
-            FilledButton.icon(
-              onPressed: onResume,
-              icon: const Icon(Icons.download_rounded),
-              label: const Text('Download Resume'),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF3EE0C5),
-                foregroundColor: const Color(0xFF06221C),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              ),
+            _GlowButton(
+              label: 'Download Resume',
+              icon: Icons.download_rounded,
+              filled: true,
+              onTap: onResume,
             ),
-            OutlinedButton.icon(
-              onPressed: onContact,
-              icon: const Icon(Icons.mail_outline_rounded),
-              label: const Text('Contact Me'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFF3EE0C5)),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              ),
+            _GlowButton(
+              label: 'Contact Me',
+              icon: Icons.arrow_outward_rounded,
+              filled: false,
+              onTap: onContact,
             ),
           ],
-        ),
+        )
+            .animate()
+            .fadeIn(delay: 320.ms, duration: 650.ms)
+            .slideY(begin: 0.12, curve: Curves.easeOutCubic),
       ],
     );
 
-    final card = Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFF101C28),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFF243444)),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Stat(value: '3.5', label: 'Years of experience'),
-          SizedBox(height: 16),
-          _Stat(value: '2', label: 'Store releases, Android and iOS'),
-          SizedBox(height: 16),
-          _Stat(value: 'Chennai', label: 'Tamil Nadu'),
-        ],
-      ),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _AvailabilityChip()
+            .animate()
+            .fadeIn(duration: 500.ms)
+            .slideY(begin: 0.2, curve: Curves.easeOutCubic),
+        const SizedBox(height: 22),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Loganathan A',
+            maxLines: 1,
+            style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: titleSize),
+          ),
+        )
+            .animate()
+            .fadeIn(delay: 80.ms, duration: 650.ms)
+            .slideY(begin: 0.16, curve: Curves.easeOutCubic),
+        const SizedBox(height: 12),
+        const Text(
+          'Mobile Developer  ·  Flutter and Java',
+          style: TextStyle(
+            fontSize: 22,
+            color: AppColors.gold,
+            fontWeight: FontWeight.w700,
+          ),
+        )
+            .animate()
+            .fadeIn(delay: 160.ms, duration: 650.ms)
+            .slideY(begin: 0.16, curve: Curves.easeOutCubic),
+      ],
     );
+
+    const stats = _HeroStats();
 
     if (!wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [intro, const SizedBox(height: 28), card],
+        children: [header, const SizedBox(height: 18), intro, const SizedBox(height: 32), stats],
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 7, child: intro),
-        const SizedBox(width: 36),
-        Expanded(flex: 4, child: card),
+        header,
+        const SizedBox(height: 22),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 7, child: intro),
+            const SizedBox(width: 40),
+            const Expanded(flex: 4, child: stats),
+          ],
+        ),
       ],
     );
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+class _AvailabilityChip extends StatefulWidget {
+  const _AvailabilityChip();
 
-  final String value;
-  final String label;
+  @override
+  State<_AvailabilityChip> createState() => _AvailabilityChipState();
+}
+
+class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))
+      ..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFF3EE0C5))),
-        Text(label, style: const TextStyle(color: Color(0xFF9BB0C3))),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x1A5EEAD4),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0x665EEAD4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FadeTransition(
+            opacity: Tween(begin: 0.35, end: 1.0).animate(_pulse),
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'Available for Flutter and Java roles',
+            style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroStats extends StatelessWidget {
+  const _HeroStats();
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverLift(
+      child: _Glass(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('AT A GLANCE', style: TextStyle(color: AppColors.accent, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12)),
+            const SizedBox(height: 22),
+            const _CountStat(value: 3.5, suffix: '', label: 'Years of experience', decimals: 1),
+            const SizedBox(height: 18),
+            const _CountStat(value: 2, suffix: '', label: 'Store releases, Android and iOS'),
+            const SizedBox(height: 18),
+            Text('Chennai', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.accent, fontSize: 32)),
+            const Text('Tamil Nadu, India', style: TextStyle(color: AppColors.muted)),
+          ],
+        ),
+      ),
+    )
+        .animate()
+        .fadeIn(delay: 280.ms, duration: 700.ms)
+        .slideX(begin: 0.08, curve: Curves.easeOutCubic);
+  }
+}
+
+class _CountStat extends StatelessWidget {
+  const _CountStat({
+    required this.value,
+    required this.suffix,
+    required this.label,
+    this.decimals = 0,
+  });
+
+  final double value;
+  final String suffix;
+  final String label;
+  final int decimals;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value),
+      duration: const Duration(milliseconds: 1200),
+      curve: Curves.easeOutCubic,
+      builder: (context, animated, _) {
+        final text = decimals == 0 ? animated.round().toString() : animated.toStringAsFixed(decimals);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$text$suffix',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.accent, fontSize: 36),
+            ),
+            Text(label, style: const TextStyle(color: AppColors.muted)),
+          ],
+        );
+      },
     );
   }
 }
 
 class _About extends StatelessWidget {
-  const _About();
+  const _About({required this.wide});
+
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    const copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Heading(kicker: '02  About', title: 'Experienced Flutter and Java developer'),
-        const SizedBox(height: 16),
-        const Text(
+        _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
+        SizedBox(height: 18),
+        Text(
           'Mobile Developer with 3.5 years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
-          style: TextStyle(fontSize: 16, height: 1.6, color: Color(0xFF9BB0C3)),
+          style: TextStyle(fontSize: 16.5, height: 1.7, color: AppColors.muted),
         ),
-        const SizedBox(height: 14),
-        const Text(
+        SizedBox(height: 14),
+        Text(
           'Hands-on across requirement discussion, interface development, API integration, data validation, debugging, and production support.',
-          style: TextStyle(fontSize: 16, height: 1.6, color: Color(0xFF9BB0C3)),
-        ),
-        const SizedBox(height: 22),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: const [
-            _Pill('Current company: MaintWiz Technologies'),
-            _Pill('Previous: Wesscosoft Technologies'),
-            _Pill('B.E. Electronics and Communication, 2021'),
-          ],
+          style: TextStyle(fontSize: 16.5, height: 1.7, color: AppColors.muted),
         ),
       ],
+    );
+
+    const facts = Column(
+      children: [
+        _FactCard(label: 'Now', value: 'MaintWiz Technologies', detail: 'Software Developer, Chennai'),
+        SizedBox(height: 12),
+        _FactCard(label: 'Previous', value: 'Wesscosoft Technologies', detail: 'Flutter Developer, 2023 – 2025'),
+        SizedBox(height: 12),
+        _FactCard(label: 'Education', value: 'B.E. ECE, 2021', detail: 'SACS MAVMM Engineering College'),
+      ],
+    );
+
+    if (!wide) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [copy, SizedBox(height: 22), facts],
+      );
+    }
+
+    return const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 7, child: copy),
+        SizedBox(width: 28),
+        Expanded(flex: 4, child: facts),
+      ],
+    );
+  }
+}
+
+class _FactCard extends StatelessWidget {
+  const _FactCard({required this.label, required this.value, required this.detail});
+
+  final String label;
+  final String value;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverLift(
+      radius: 20,
+      child: _Glass(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label.toUpperCase(), style: const TextStyle(color: AppColors.gold, fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            const SizedBox(height: 4),
+            Text(detail, style: const TextStyle(color: AppColors.muted)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -371,7 +754,7 @@ class _Skills extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '03  Skills', title: 'Technical skills'),
-        const SizedBox(height: 18),
+        const SizedBox(height: 22),
         LayoutBuilder(
           builder: (context, constraints) {
             final twoCol = constraints.maxWidth >= 760;
@@ -379,23 +762,29 @@ class _Skills extends StatelessWidget {
               spacing: 14,
               runSpacing: 14,
               children: [
-                for (final group in groups)
+                for (var i = 0; i < groups.length; i++)
                   SizedBox(
                     width: twoCol ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth,
-                    child: _Panel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(group.$1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [for (final skill in group.$2) _Pill(skill)],
-                          ),
-                        ],
+                    child: HoverLift(
+                      radius: 22,
+                      child: _Glass(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(groups[i].$1, style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [for (final skill in groups[i].$2) _Pill(skill)],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    )
+                        .animate()
+                        .fadeIn(delay: (80 * i).ms, duration: 450.ms)
+                        .slideY(begin: 0.08),
                   ),
               ],
             );
@@ -407,34 +796,55 @@ class _Skills extends StatelessWidget {
 }
 
 class _Projects extends StatelessWidget {
-  const _Projects();
+  const _Projects({required this.wide});
+
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
+    const maintwiz = _ProjectCard(
+      index: '01',
+      title: 'MaintWiz Mobile',
+      stack: 'Flutter, Java, Spring Boot, PostgreSQL, REST APIs',
+      points: [
+        'App-wide Flutter screens for work orders and the eFTC menu: TBM1, TBM2, LTC, and TCM.',
+        'Work order screen performance, speech-to-text notes, and Java APIs for save, parts, and notifications.',
+        'Live store releases, including Play Store signing updates.',
+      ],
+    );
+    const whrms = _ProjectCard(
+      index: '02',
+      title: 'wHRMS',
+      stack: 'Flutter, Dart, BLoC, REST APIs',
+      points: [
+        'Built the wHRMS mobile application and owned the Flutter project end to end.',
+        'Used BLoC so HR screens could grow without mixing screen code and API calls.',
+        'Integrated mobile flows with backend services and delivered a working release.',
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '04  Projects', title: 'Selected work'),
-        const SizedBox(height: 18),
-        const _ProjectCard(
-          title: 'MaintWiz Mobile',
-          stack: 'Flutter, Java, Spring Boot, PostgreSQL, REST APIs',
-          points: [
-            'App-wide Flutter screens for work orders and the eFTC menu: TBM1, TBM2, LTC, and TCM.',
-            'Work order screen performance, speech-to-text notes, and Java APIs for save, parts, and notifications.',
-            'Live store releases, including Play Store signing updates.',
-          ],
-        ),
-        const SizedBox(height: 14),
-        const _ProjectCard(
-          title: 'wHRMS',
-          stack: 'Flutter, Dart, BLoC, REST APIs',
-          points: [
-            'Built the wHRMS mobile application and owned the Flutter project end to end.',
-            'Used BLoC so HR screens could grow without mixing screen code and API calls.',
-            'Integrated mobile flows with backend services and delivered a working release.',
-          ],
-        ),
+        const SizedBox(height: 22),
+        if (wide)
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: maintwiz),
+              SizedBox(width: 16),
+              Expanded(child: whrms),
+            ],
+          )
+        else
+          const Column(
+            children: [
+              maintwiz,
+              SizedBox(height: 14),
+              whrms,
+            ],
+          ),
       ],
     );
   }
@@ -449,7 +859,7 @@ class _Experience extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Heading(kicker: '05  Experience', title: 'Professional experience'),
-        SizedBox(height: 18),
+        SizedBox(height: 22),
         _Job(
           role: 'Software Developer',
           company: 'MaintWiz Technologies, Chennai',
@@ -489,36 +899,50 @@ class _Contact extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '06  Contact', title: 'Let’s talk'),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _ContactTile(
-              icon: Icons.mail_outline,
-              label: 'Email',
-              value: 'loganathan03kathirvel@gmail.com',
-              onTap: () => onOpen('mailto:loganathan03kathirvel@gmail.com'),
-            ),
-            _ContactTile(
-              icon: Icons.phone_outlined,
-              label: 'Phone',
-              value: '8072836969',
-              onTap: () => onOpen('tel:8072836969'),
-            ),
-            _ContactTile(
-              icon: Icons.link,
-              label: 'LinkedIn',
-              value: 'loganathan-annadurai',
-              onTap: () => onOpen('https://www.linkedin.com/in/loganathan-annadurai-6b08b1247'),
-            ),
-            _ContactTile(
-              icon: Icons.work_outline,
-              label: 'Naukri',
-              value: 'Profile',
-              onTap: () => onOpen('https://www.naukri.com/mnjuser/profile'),
-            ),
-          ],
+        const SizedBox(height: 10),
+        const Text(
+          'Open to Flutter and Java roles. Reach out by email, phone, LinkedIn, or Naukri.',
+          style: TextStyle(color: AppColors.muted, fontSize: 16, height: 1.5),
+        ),
+        const SizedBox(height: 22),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth >= 760 ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
+            return Wrap(
+              spacing: 14,
+              runSpacing: 14,
+              children: [
+                _ContactTile(
+                  width: width,
+                  icon: Icons.mail_outline_rounded,
+                  label: 'Email',
+                  value: 'loganathan03kathirvel@gmail.com',
+                  onTap: () => onOpen('mailto:loganathan03kathirvel@gmail.com'),
+                ),
+                _ContactTile(
+                  width: width,
+                  icon: Icons.phone_outlined,
+                  label: 'Phone',
+                  value: '8072836969',
+                  onTap: () => onOpen('tel:8072836969'),
+                ),
+                _ContactTile(
+                  width: width,
+                  icon: Icons.link_rounded,
+                  label: 'LinkedIn',
+                  value: 'loganathan-annadurai',
+                  onTap: () => onOpen('https://www.linkedin.com/in/loganathan-annadurai-6b08b1247'),
+                ),
+                _ContactTile(
+                  width: width,
+                  icon: Icons.work_outline_rounded,
+                  label: 'Naukri',
+                  value: 'Profile',
+                  onTap: () => onOpen('https://www.naukri.com/mnjuser/profile'),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -531,10 +955,10 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.fromLTRB(22, 8, 22, 36),
+      padding: EdgeInsets.fromLTRB(22, 8, 22, 42),
       child: Text(
         'Loganathan A  ·  Flutter and Java  ·  Chennai',
-        style: TextStyle(color: Color(0xFF9BB0C3)),
+        style: TextStyle(color: AppColors.muted),
       ),
     );
   }
@@ -551,30 +975,37 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(kicker, style: const TextStyle(color: Color(0xFF3EE0C5), fontWeight: FontWeight.w800, letterSpacing: 0.6)),
-        const SizedBox(height: 6),
-        Text(title, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+        Text(kicker, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        const SizedBox(height: 8),
+        Text(title, style: Theme.of(context).textTheme.headlineMedium),
       ],
     );
   }
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
+class _Glass extends StatelessWidget {
+  const _Glass({required this.child, this.padding = const EdgeInsets.all(20)});
 
   final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF101C28),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF243444)),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          width: double.infinity,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0x332A3340)),
+          ),
+          child: child,
+        ),
       ),
-      child: child,
     );
   }
 }
@@ -589,9 +1020,9 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF0C1822),
+        color: const Color(0xFF0C121A),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFF243444)),
+        border: Border.all(color: const Color(0xFF2A3340)),
       ),
       child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
@@ -599,34 +1030,49 @@ class _Pill extends StatelessWidget {
 }
 
 class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.title, required this.stack, required this.points});
+  const _ProjectCard({
+    required this.index,
+    required this.title,
+    required this.stack,
+    required this.points,
+  });
 
+  final String index;
   final String title;
   final String stack;
   final List<String> points;
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(stack, style: const TextStyle(color: Color(0xFFF2B84B), fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          for (final point in points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('▸  ', style: TextStyle(color: Color(0xFF3EE0C5))),
-                  Expanded(child: Text(point, style: const TextStyle(height: 1.45, color: Color(0xFF9BB0C3)))),
-                ],
+    return HoverLift(
+      child: _Glass(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(index, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+            const SizedBox(height: 10),
+            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 26)),
+            const SizedBox(height: 6),
+            Text(stack, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            for (final point in points)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 7),
+                      child: Icon(Icons.circle, size: 7, color: AppColors.accent),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(point, style: const TextStyle(height: 1.5, color: AppColors.muted))),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -647,20 +1093,38 @@ class _Job extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(role, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text('$company  ·  $period', style: const TextStyle(color: Color(0xFFF2B84B), fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          for (final point in points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(point, style: const TextStyle(height: 1.45, color: Color(0xFF9BB0C3))),
+    return HoverLift(
+      child: _Glass(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(role, style: Theme.of(context).textTheme.titleLarge),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1AE8B86D),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(period, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, fontSize: 12)),
+                ),
+              ],
             ),
-        ],
+            const SizedBox(height: 6),
+            Text(company, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            for (final point in points)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(point, style: const TextStyle(height: 1.5, color: AppColors.muted)),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -668,12 +1132,14 @@ class _Job extends StatelessWidget {
 
 class _ContactTile extends StatelessWidget {
   const _ContactTile({
+    required this.width,
     required this.icon,
     required this.label,
     required this.value,
     required this.onTap,
   });
 
+  final double width;
   final IconData icon;
   final String label;
   final String value;
@@ -682,35 +1148,114 @@ class _ContactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 250,
-      child: Material(
-        color: const Color(0xFF101C28),
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFF243444)),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, color: const Color(0xFF3EE0C5)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: const TextStyle(color: Color(0xFF9BB0C3), fontSize: 12)),
-                      Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    ],
+      width: width,
+      child: HoverLift(
+        radius: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(24),
+            child: _Glass(
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0x145EEAD4),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: AppColors.accent),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.muted),
+                ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlowButton extends StatefulWidget {
+  const _GlowButton({
+    required this.label,
+    required this.icon,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  State<_GlowButton> createState() => _GlowButtonState();
+}
+
+class _GlowButtonState extends State<_GlowButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.filled ? AppColors.accent : Colors.transparent;
+    final fg = widget.filled ? const Color(0xFF06221C) : AppColors.text;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedScale(
+        scale: _hover ? 1.03 : 1,
+        duration: const Duration(milliseconds: 180),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _hover
+                ? [
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: widget.filled ? 0.35 : 0.16),
+                      blurRadius: 22,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: widget.filled
+              ? FilledButton.icon(
+                  onPressed: widget.onTap,
+                  icon: Icon(widget.icon),
+                  label: Text(widget.label),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: bg,
+                    foregroundColor: fg,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                )
+              : OutlinedButton.icon(
+                  onPressed: widget.onTap,
+                  icon: Icon(widget.icon),
+                  label: Text(widget.label),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: fg,
+                    side: const BorderSide(color: AppColors.accent),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                ),
         ),
       ),
     );
