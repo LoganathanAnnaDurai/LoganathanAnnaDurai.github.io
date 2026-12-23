@@ -93,7 +93,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 }
 
 class HoverLift extends StatefulWidget {
-  const HoverLift({super.key, required this.child, this.radius = 24});
+  const HoverLift({super.key, required this.child, this.radius = 20});
 
   final Widget child;
   final double radius;

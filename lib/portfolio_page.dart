@@ -61,7 +61,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       if (ctx == null) continue;
       final box = ctx.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) continue;
-      if (box.localToGlobal(Offset.zero).dy <= 140) {
+      if (box.localToGlobal(Offset.zero).dy <= 120) {
         current = section.$1;
       }
     }
@@ -78,7 +78,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       target,
       duration: const Duration(milliseconds: 720),
       curve: Curves.easeOutCubic,
-      alignment: 0.06,
+      alignment: 0.04,
     );
   }
 
@@ -95,7 +95,6 @@ class _PortfolioPageState extends State<PortfolioPage> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 980;
-
     final palette = Palette.of(context);
 
     return Scaffold(
@@ -126,6 +125,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     children: [
                       _section(
                         key: _home,
+                        wide: wide,
+                        top: wide ? 28 : 18,
                         child: _Hero(
                           wide: wide,
                           onResume: _downloadResume,
@@ -134,6 +135,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       ),
                       _section(
                         key: _about,
+                        wide: wide,
                         child: Reveal(
                           controller: _scroll,
                           child: _About(wide: wide),
@@ -141,33 +143,37 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       ),
                       _section(
                         key: _skills,
+                        wide: wide,
                         child: Reveal(
                           controller: _scroll,
-                          delay: const Duration(milliseconds: 80),
+                          delay: const Duration(milliseconds: 60),
                           child: const _Skills(),
                         ),
                       ),
                       _section(
                         key: _projects,
+                        wide: wide,
                         child: Reveal(
                           controller: _scroll,
-                          delay: const Duration(milliseconds: 80),
+                          delay: const Duration(milliseconds: 60),
                           child: _Projects(wide: wide),
                         ),
                       ),
                       _section(
                         key: _experience,
+                        wide: wide,
                         child: Reveal(
                           controller: _scroll,
-                          delay: const Duration(milliseconds: 80),
+                          delay: const Duration(milliseconds: 60),
                           child: const _Experience(),
                         ),
                       ),
                       _section(
                         key: _contact,
+                        wide: wide,
                         child: Reveal(
                           controller: _scroll,
-                          delay: const Duration(milliseconds: 80),
+                          delay: const Duration(milliseconds: 60),
                           child: _Contact(onOpen: _open),
                         ),
                       ),
@@ -194,14 +200,19 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  Widget _section({required Key key, required Widget child}) {
+  Widget _section({
+    required Key key,
+    required bool wide,
+    required Widget child,
+    double? top,
+  }) {
     return Container(
       key: key,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
+      padding: EdgeInsets.fromLTRB(wide ? 28 : 16, top ?? (wide ? 18 : 14), wide ? 28 : 16, wide ? 18 : 14),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1160),
+          constraints: const BoxConstraints(maxWidth: 1120),
           child: child,
         ),
       ),
@@ -254,14 +265,14 @@ class _NavBar extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 28 : 16, vertical: 10),
           decoration: BoxDecoration(
             color: palette.nav,
             border: Border(bottom: BorderSide(color: palette.line)),
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1160),
+              constraints: const BoxConstraints(maxWidth: 1120),
               child: Row(
                 children: [
                   GestureDetector(
@@ -280,12 +291,14 @@ class _NavBar extends StatelessWidget {
                   IconButton(
                     tooltip: dark ? 'Switch to light theme' : 'Switch to dark theme',
                     onPressed: onToggleTheme,
+                    visualDensity: VisualDensity.compact,
                     icon: Icon(dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
                   ),
                   if (!wide)
                     IconButton(
                       tooltip: 'Menu',
                       onPressed: onToggleMenu,
+                      visualDensity: VisualDensity.compact,
                       icon: Icon(menuOpen ? Icons.close_rounded : Icons.menu_rounded),
                     ),
                 ],
@@ -303,32 +316,34 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return Row(
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Palette.of(context).accent),
-            color: Palette.of(context).accentSoft,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: palette.accent),
+            color: palette.accentSoft,
           ),
           child: Text(
             'LA',
             style: TextStyle(
-              color: Palette.of(context).accent,
+              color: palette.accent,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
+              fontSize: 13,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Loganathan A', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            Text('Flutter and Java', style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
+            Text('Flutter and Java', style: TextStyle(color: palette.muted, fontSize: 12)),
           ],
         ),
       ],
@@ -352,23 +367,29 @@ class _NavLinkState extends State<_NavLink> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.active || _hover ? Palette.of(context).text : Palette.of(context).muted;
+    final palette = Palette.of(context);
+    final color = widget.active || _hover ? palette.text : palette.muted;
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: TextButton(
         onPressed: widget.onTap,
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(widget.label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 14)),
+            Text(widget.label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(height: 4),
             AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               height: 2,
-              width: widget.active ? 18 : 0,
+              width: widget.active ? 16 : 0,
               decoration: BoxDecoration(
-                color: Palette.of(context).accent,
+                color: palette.accent,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -402,6 +423,7 @@ class _MobileMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     final links = [
       ('Home', onHome),
       ('About', onAbout),
@@ -415,25 +437,36 @@ class _MobileMenu extends StatelessWidget {
       child: GestureDetector(
         onTap: onClose,
         child: ColoredBox(
-          color: Palette.of(context).overlay,
+          color: palette.overlay,
           child: Align(
             alignment: Alignment.topCenter,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 84, 18, 18),
+              padding: const EdgeInsets.fromLTRB(16, 68, 16, 16),
               child: GestureDetector(
                 onTap: () {},
-                child: _Glass(
+                child: _Panel(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (final link in links)
                         ListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tileColor: active == link.$1 ? palette.accentSoft : null,
                           title: Text(
                             link.$1,
                             style: TextStyle(
-                              color: active == link.$1 ? Palette.of(context).accent : Palette.of(context).text,
+                              color: active == link.$1 ? palette.accent : palette.text,
                               fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
+                          ),
+                          trailing: Icon(
+                            Icons.arrow_outward_rounded,
+                            size: 16,
+                            color: active == link.$1 ? palette.accent : palette.muted,
                           ),
                           onTap: link.$2,
                         ),
@@ -462,21 +495,34 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleSize = wide ? 48.0 : 34.0;
+    final palette = Palette.of(context);
+    final titleSize = wide ? 46.0 : 32.0;
     final intro = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '3.5 years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
-          style: TextStyle(fontSize: 15, height: 1.6, color: Palette.of(context).muted),
+          style: TextStyle(fontSize: 15, height: 1.55, color: palette.muted),
         )
             .animate()
             .fadeIn(delay: 240.ms, duration: 650.ms)
             .slideY(begin: 0.12, curve: Curves.easeOutCubic),
-        const SizedBox(height: 30),
+        const SizedBox(height: 18),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: 8,
+          runSpacing: 8,
+          children: const [
+            _Pill('Flutter'),
+            _Pill('Java'),
+            _Pill('BLoC'),
+            _Pill('Spring Boot'),
+            _Pill('PostgreSQL'),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: [
             _GlowButton(
               label: 'Download Resume',
@@ -505,7 +551,7 @@ class _Hero extends StatelessWidget {
             .animate()
             .fadeIn(duration: 500.ms)
             .slideY(begin: 0.2, curve: Curves.easeOutCubic),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -518,12 +564,12 @@ class _Hero extends StatelessWidget {
             .animate()
             .fadeIn(delay: 80.ms, duration: 650.ms)
             .slideY(begin: 0.16, curve: Curves.easeOutCubic),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           'Mobile Developer  ·  Flutter and Java',
           style: TextStyle(
-            fontSize: 16,
-            color: Palette.of(context).gold,
+            fontSize: 15,
+            color: palette.gold,
             fontWeight: FontWeight.w700,
           ),
         )
@@ -538,7 +584,13 @@ class _Hero extends StatelessWidget {
     if (!wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [header, const SizedBox(height: 18), intro, const SizedBox(height: 32), stats],
+        children: [
+          header,
+          const SizedBox(height: 14),
+          intro,
+          const SizedBox(height: 16),
+          stats,
+        ],
       );
     }
 
@@ -546,13 +598,13 @@ class _Hero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         header,
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: 7, child: intro),
-            const SizedBox(width: 40),
-            const Expanded(flex: 4, child: stats),
+            const SizedBox(width: 18),
+            const Expanded(flex: 5, child: stats),
           ],
         ),
       ],
@@ -585,12 +637,13 @@ class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerP
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: Palette.of(context).accentSoft,
+        color: palette.accentSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Palette.of(context).accent.withValues(alpha: 0.4)),
+        border: Border.all(color: palette.accent.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -600,13 +653,13 @@ class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerP
             child: Container(
               width: 8,
               height: 8,
-              decoration: BoxDecoration(color: Palette.of(context).accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: palette.accent, shape: BoxShape.circle),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             'Available for Flutter and Java roles',
-            style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 13),
+            style: TextStyle(color: palette.accent, fontWeight: FontWeight.w700, fontSize: 12),
           ),
         ],
       ),
@@ -619,23 +672,13 @@ class _HeroStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HoverLift(
-      child: _Glass(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('AT A GLANCE', style: TextStyle(color: Palette.of(context).accent, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 11)),
-            const SizedBox(height: 18),
-            const _CountStat(value: 3.5, suffix: '', label: 'Years of experience', decimals: 1),
-            const SizedBox(height: 14),
-            const _CountStat(value: 2, suffix: '', label: 'Store releases, Android and iOS'),
-            const SizedBox(height: 14),
-            Text('Chennai', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Palette.of(context).accent, fontSize: 24)),
-            Text('Tamil Nadu, India', style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
-          ],
-        ),
-      ),
+    return const _MetricGrid(
+      items: [
+        _Metric(value: '3.5', label: 'Years of experience'),
+        _Metric(value: '2', label: 'Store releases, Android and iOS'),
+        _Metric(value: 'Chennai', label: 'Tamil Nadu, India'),
+        _Metric(value: 'Flutter', label: 'with Java and Spring Boot'),
+      ],
     )
         .animate()
         .fadeIn(delay: 280.ms, duration: 700.ms)
@@ -643,38 +686,77 @@ class _HeroStats extends StatelessWidget {
   }
 }
 
-class _CountStat extends StatelessWidget {
-  const _CountStat({
-    required this.value,
-    required this.suffix,
-    required this.label,
-    this.decimals = 0,
-  });
+class _Metric {
+  const _Metric({required this.value, required this.label});
 
-  final double value;
-  final String suffix;
+  final String value;
   final String label;
-  final int decimals;
+}
+
+class _MetricGrid extends StatelessWidget {
+  const _MetricGrid({required this.items});
+
+  final List<_Metric> items;
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 1200),
-      curve: Curves.easeOutCubic,
-      builder: (context, animated, _) {
-        final text = decimals == 0 ? animated.round().toString() : animated.toStringAsFixed(decimals);
-        return Column(
+    Widget row(int start) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _MetricTile(item: items[start])),
+            const SizedBox(width: 10),
+            Expanded(child: _MetricTile(item: items[start + 1])),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        row(0),
+        const SizedBox(height: 10),
+        row(2),
+      ],
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({required this.item});
+
+  final _Metric item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return HoverLift(
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              '$text$suffix',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Palette.of(context).accent, fontSize: 28),
+              item.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: palette.accent,
+                    fontSize: 22,
+                  ),
             ),
-            Text(label, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+            const SizedBox(height: 4),
+            Text(
+              item.label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.3),
+            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -686,29 +768,33 @@ class _About extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
-        const SizedBox(height: 16),
-        Text(
-          'Mobile Developer with 3.5 years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
-          style: TextStyle(fontSize: 15, height: 1.65, color: Palette.of(context).muted),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Hands-on across requirement discussion, interface development, API integration, data validation, debugging, and production support.',
-          style: TextStyle(fontSize: 15, height: 1.65, color: Palette.of(context).muted),
-        ),
-      ],
+    final palette = Palette.of(context);
+    final copy = _Panel(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
+          const SizedBox(height: 12),
+          Text(
+            'Mobile Developer with 3.5 years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
+            style: TextStyle(fontSize: 14, height: 1.55, color: palette.muted),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Hands-on across requirement discussion, interface development, API integration, data validation, debugging, and production support.',
+            style: TextStyle(fontSize: 14, height: 1.55, color: palette.muted),
+          ),
+        ],
+      ),
     );
 
     const facts = Column(
       children: [
         _FactCard(label: 'Now', value: 'MaintWiz Technologies', detail: 'Software Developer, Chennai'),
-        SizedBox(height: 12),
+        SizedBox(height: 10),
         _FactCard(label: 'Previous', value: 'Wesscosoft Technologies', detail: 'Flutter Developer, 2023 – 2025'),
-        SizedBox(height: 12),
+        SizedBox(height: 10),
         _FactCard(label: 'Education', value: 'B.E. ECE, 2021', detail: 'SACS MAVMM Engineering College'),
       ],
     );
@@ -716,17 +802,19 @@ class _About extends StatelessWidget {
     if (!wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [copy, const SizedBox(height: 22), facts],
+        children: [copy, const SizedBox(height: 10), facts],
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 7, child: copy),
-        const SizedBox(width: 28),
-        Expanded(flex: 4, child: facts),
-      ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 7, child: copy),
+          const SizedBox(width: 12),
+          const Expanded(flex: 4, child: facts),
+        ],
+      ),
     );
   }
 }
@@ -740,17 +828,34 @@ class _FactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return HoverLift(
-      radius: 20,
-      child: _Glass(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      radius: 18,
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
           children: [
-            Text(label.toUpperCase(), style: TextStyle(color: Palette.of(context).gold, fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            const SizedBox(height: 4),
-            Text(detail, style: TextStyle(color: Palette.of(context).muted, fontSize: 13)),
+            Container(
+              width: 3,
+              height: 42,
+              decoration: BoxDecoration(
+                color: palette.gold,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label.toUpperCase(), style: TextStyle(color: palette.gold, fontSize: 11, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 2),
+                  Text(detail, style: TextStyle(color: palette.muted, fontSize: 12)),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -764,54 +869,90 @@ class _Skills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const groups = [
-      ('Languages', ['Dart', 'Java', 'SQL', 'JSON']),
-      ('Mobile', ['Flutter', 'BLoC', 'Speech-to-text', 'UI', 'iOS', 'REST API integration']),
-      ('Backend', ['Java', 'Spring Boot', 'REST APIs', 'JDBC', 'API integration']),
-      ('Database', ['PostgreSQL', 'SQL']),
-      ('Delivery', ['Store release', 'App performance', 'Git', 'Debugging', 'Production support']),
+      (Icons.code_rounded, 'Languages', ['Dart', 'Java', 'SQL', 'JSON']),
+      (Icons.phone_iphone_rounded, 'Mobile', ['Flutter', 'BLoC', 'Speech-to-text', 'UI', 'iOS', 'REST API integration']),
+      (Icons.dns_rounded, 'Backend', ['Java', 'Spring Boot', 'REST APIs', 'JDBC', 'API integration']),
+      (Icons.storage_rounded, 'Database', ['PostgreSQL', 'SQL']),
+      (Icons.rocket_launch_rounded, 'Delivery', ['Store release', 'App performance', 'Git', 'Debugging', 'Production support']),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '03  Skills', title: 'Technical skills'),
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, constraints) {
-            final twoCol = constraints.maxWidth >= 760;
-            return Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                for (var i = 0; i < groups.length; i++)
-                  SizedBox(
-                    width: twoCol ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth,
-                    child: HoverLift(
-                      radius: 22,
-                      child: _Glass(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(groups[i].$1, style: Theme.of(context).textTheme.titleLarge),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [for (final skill in groups[i].$2) _Pill(skill)],
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(delay: (80 * i).ms, duration: 450.ms)
-                        .slideY(begin: 0.08),
+            final cols = constraints.maxWidth >= 980 ? 3 : constraints.maxWidth >= 640 ? 2 : 1;
+            final rows = <Widget>[];
+            for (var i = 0; i < groups.length;) {
+              final remaining = groups.length - i;
+              final take = remaining < cols ? remaining : cols;
+              rows.add(
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = 0; j < take; j++) ...[
+                        if (j > 0) const SizedBox(width: 12),
+                        Expanded(child: _SkillCard(icon: groups[i + j].$1, title: groups[i + j].$2, skills: groups[i + j].$3)),
+                      ],
+                    ],
                   ),
-              ],
-            );
+                ),
+              );
+              i += take;
+              if (i < groups.length) rows.add(const SizedBox(height: 12));
+            }
+            return Column(children: rows);
           },
         ),
       ],
+    );
+  }
+}
+
+class _SkillCard extends StatelessWidget {
+  const _SkillCard({required this.icon, required this.title, required this.skills});
+
+  final IconData icon;
+  final String title;
+  final List<String> skills;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return HoverLift(
+      radius: 18,
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: palette.accentSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 17, color: palette.accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 16))),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [for (final skill in skills) _Pill(skill)],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -823,21 +964,21 @@ class _Projects extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const maintwiz = _ProjectCard(
+    final maintwiz = _ProjectCard(
       index: '01',
       title: 'MaintWiz Mobile',
-      stack: 'Flutter, Java, Spring Boot, PostgreSQL, REST APIs',
-      points: [
+      stack: const ['Flutter', 'Java', 'Spring Boot', 'PostgreSQL'],
+      points: const [
         'App-wide Flutter screens for work orders and the eFTC menu: TBM1, TBM2, LTC, and TCM.',
         'Work order screen performance, speech-to-text notes, and Java APIs for save, parts, and notifications.',
         'Live store releases, including Play Store signing updates.',
       ],
     );
-    const whrms = _ProjectCard(
+    final whrms = _ProjectCard(
       index: '02',
       title: 'wHRMS',
-      stack: 'Flutter, Dart, BLoC, REST APIs',
-      points: [
+      stack: const ['Flutter', 'Dart', 'BLoC', 'REST APIs'],
+      points: const [
         'Built the wHRMS mobile application and owned the Flutter project end to end.',
         'Used BLoC so HR screens could grow without mixing screen code and API calls.',
         'Integrated mobile flows with backend services and delivered a working release.',
@@ -848,21 +989,23 @@ class _Projects extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '04  Projects', title: 'Selected work'),
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
         if (wide)
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: maintwiz),
-              SizedBox(width: 16),
-              Expanded(child: whrms),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: maintwiz),
+                const SizedBox(width: 12),
+                Expanded(child: whrms),
+              ],
+            ),
           )
         else
-          const Column(
+          Column(
             children: [
               maintwiz,
-              SizedBox(height: 14),
+              const SizedBox(height: 12),
               whrms,
             ],
           ),
@@ -880,7 +1023,7 @@ class _Experience extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Heading(kicker: '05  Experience', title: 'Professional experience'),
-        SizedBox(height: 22),
+        SizedBox(height: 14),
         _Job(
           role: 'Software Developer',
           company: 'MaintWiz Technologies, Chennai',
@@ -892,7 +1035,7 @@ class _Experience extends StatelessWidget {
             'Release the app on Android and iOS and keep the builds aligned with the backend.',
           ],
         ),
-        SizedBox(height: 14),
+        SizedBox(height: 12),
         _Job(
           role: 'Flutter Developer',
           company: 'Wesscosoft Technologies',
@@ -916,53 +1059,64 @@ class _Contact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tiles = [
+      _ContactTile(
+        icon: Icons.mail_outline_rounded,
+        label: 'Email',
+        value: 'loganathan03kathirvel@gmail.com',
+        onTap: () => onOpen('mailto:loganathan03kathirvel@gmail.com'),
+      ),
+      _ContactTile(
+        icon: Icons.phone_outlined,
+        label: 'Phone',
+        value: '8072836969',
+        onTap: () => onOpen('tel:8072836969'),
+      ),
+      _ContactTile(
+        icon: Icons.link_rounded,
+        label: 'LinkedIn',
+        value: 'loganathan-annadurai',
+        onTap: () => onOpen('https://www.linkedin.com/in/loganathan-annadurai-6b08b1247'),
+      ),
+      _ContactTile(
+        icon: Icons.work_outline_rounded,
+        label: 'Naukri',
+        value: 'Profile',
+        onTap: () => onOpen('https://www.naukri.com/mnjuser/profile'),
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Heading(kicker: '06  Contact', title: 'Let’s talk'),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
           'Open to Flutter and Java roles. Reach out by email, phone, LinkedIn, or Naukri.',
-          style: TextStyle(color: Palette.of(context).muted, fontSize: 15, height: 1.5),
+          style: TextStyle(color: Palette.of(context).muted, fontSize: 14, height: 1.45),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth >= 760 ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
-            return Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              children: [
-                _ContactTile(
-                  width: width,
-                  icon: Icons.mail_outline_rounded,
-                  label: 'Email',
-                  value: 'loganathan03kathirvel@gmail.com',
-                  onTap: () => onOpen('mailto:loganathan03kathirvel@gmail.com'),
+            final cols = constraints.maxWidth >= 640 ? 2 : 1;
+            final rows = <Widget>[];
+            for (var i = 0; i < tiles.length; i += cols) {
+              rows.add(
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = 0; j < cols; j++) ...[
+                        if (j > 0) const SizedBox(width: 12),
+                        Expanded(child: i + j < tiles.length ? tiles[i + j] : const SizedBox.shrink()),
+                      ],
+                    ],
+                  ),
                 ),
-                _ContactTile(
-                  width: width,
-                  icon: Icons.phone_outlined,
-                  label: 'Phone',
-                  value: '8072836969',
-                  onTap: () => onOpen('tel:8072836969'),
-                ),
-                _ContactTile(
-                  width: width,
-                  icon: Icons.link_rounded,
-                  label: 'LinkedIn',
-                  value: 'loganathan-annadurai',
-                  onTap: () => onOpen('https://www.linkedin.com/in/loganathan-annadurai-6b08b1247'),
-                ),
-                _ContactTile(
-                  width: width,
-                  icon: Icons.work_outline_rounded,
-                  label: 'Naukri',
-                  value: 'Profile',
-                  onTap: () => onOpen('https://www.naukri.com/mnjuser/profile'),
-                ),
-              ],
-            );
+              );
+              if (i + cols < tiles.length) rows.add(const SizedBox(height: 12));
+            }
+            return Column(children: rows);
           },
         ),
       ],
@@ -976,10 +1130,10 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
       child: Text(
         'Loganathan A  ·  Flutter and Java  ·  Chennai',
-        style: TextStyle(color: Palette.of(context).muted, fontSize: 13),
+        style: TextStyle(color: Palette.of(context).muted, fontSize: 12),
       ),
     );
   }
@@ -993,36 +1147,62 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(kicker, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w800, letterSpacing: 1.2, fontSize: 12)),
+        Row(
+          children: [
+            Text(kicker, style: TextStyle(color: palette.accent, fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 12)),
+            const SizedBox(width: 10),
+            Expanded(child: Container(height: 1, color: palette.line)),
+          ],
+        ),
         const SizedBox(height: 8),
-        Text(title, style: Theme.of(context).textTheme.headlineMedium),
+        Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24)),
       ],
     );
   }
 }
 
-class _Glass extends StatelessWidget {
-  const _Glass({required this.child, this.padding = const EdgeInsets.all(20)});
+class _Panel extends StatelessWidget {
+  const _Panel({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+  });
 
   final Widget child;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(18),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           width: double.infinity,
           padding: padding,
           decoration: BoxDecoration(
-            color: Palette.of(context).surface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Palette.of(context).line),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.line),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                palette.surface,
+                Color.alphaBlend(palette.accentSoft, palette.surface),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: dark ? 0.28 : 0.06),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
           child: child,
         ),
@@ -1038,14 +1218,15 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Palette.of(context).pill,
+        color: palette.pill,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Palette.of(context).line),
+        border: Border.all(color: palette.line),
       ),
-      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
     );
   }
 }
@@ -1060,35 +1241,51 @@ class _ProjectCard extends StatelessWidget {
 
   final String index;
   final String title;
-  final String stack;
+  final List<String> stack;
   final List<String> points;
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return HoverLift(
-      child: _Glass(
-        padding: const EdgeInsets.all(24),
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(index, style: TextStyle(color: Palette.of(context).gold, fontWeight: FontWeight.w800, letterSpacing: 1.4, fontSize: 12)),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: palette.goldSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(index, style: TextStyle(color: palette.gold, fontWeight: FontWeight.w800, letterSpacing: 1.1, fontSize: 11)),
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
             Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20)),
-            const SizedBox(height: 6),
-            Text(stack, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 13)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [for (final item in stack) _Pill(item)],
+            ),
+            const SizedBox(height: 12),
             for (final point in points)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(top: 7),
-                      child: Icon(Icons.circle, size: 7, color: Palette.of(context).accent),
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Icon(Icons.circle, size: 6, color: palette.accent),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(point, style: TextStyle(height: 1.5, color: Palette.of(context).muted, fontSize: 14))),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(point, style: TextStyle(height: 1.45, color: palette.muted, fontSize: 13))),
                   ],
                 ),
               ),
@@ -1114,35 +1311,56 @@ class _Job extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = Palette.of(context);
     return HoverLift(
-      child: _Glass(
-        padding: const EdgeInsets.all(24),
+      child: _Panel(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(role, style: Theme.of(context).textTheme.titleLarge),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(role, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17)),
+                      const SizedBox(height: 4),
+                      Text(company, style: TextStyle(color: palette.accent, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: Palette.of(context).goldSoft,
+                    color: palette.goldSoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(period, style: TextStyle(color: Palette.of(context).gold, fontWeight: FontWeight.w700, fontSize: 12)),
+                  child: Text(period, style: TextStyle(color: palette.gold, fontWeight: FontWeight.w700, fontSize: 11)),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(company, style: TextStyle(color: Palette.of(context).accent, fontWeight: FontWeight.w700, fontSize: 14)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             for (final point in points)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(point, style: TextStyle(height: 1.5, color: Palette.of(context).muted, fontSize: 14)),
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(color: palette.accent, shape: BoxShape.circle),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(point, style: TextStyle(height: 1.45, color: palette.muted, fontSize: 13))),
+                  ],
+                ),
               ),
           ],
         ),
@@ -1153,14 +1371,12 @@ class _Job extends StatelessWidget {
 
 class _ContactTile extends StatelessWidget {
   const _ContactTile({
-    required this.width,
     required this.icon,
     required this.label,
     required this.value,
     required this.onTap,
   });
 
-  final double width;
   final IconData icon;
   final String label;
   final String value;
@@ -1168,40 +1384,40 @@ class _ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: HoverLift(
-        radius: 20,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(24),
-            child: _Glass(
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Palette.of(context).accentSoft,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: Palette.of(context).accent),
+    final palette = Palette.of(context);
+    return HoverLift(
+      radius: 18,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: _Panel(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: palette.accentSoft,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: TextStyle(color: Palette.of(context).muted, fontSize: 12)),
-                        Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                      ],
-                    ),
+                  child: Icon(icon, color: palette.accent, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(label, style: TextStyle(color: palette.muted, fontSize: 12)),
+                      Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ],
                   ),
-                  Icon(Icons.arrow_outward_rounded, size: 18, color: Palette.of(context).muted),
-                ],
-              ),
+                ),
+                Icon(Icons.arrow_outward_rounded, size: 16, color: palette.muted),
+              ],
             ),
           ),
         ),
@@ -1232,8 +1448,9 @@ class _GlowButtonState extends State<_GlowButton> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = widget.filled ? Palette.of(context).accent : Colors.transparent;
-    final fg = widget.filled ? Palette.of(context).onAccent : Palette.of(context).text;
+    final palette = Palette.of(context);
+    final bg = widget.filled ? palette.accent : Colors.transparent;
+    final fg = widget.filled ? palette.onAccent : palette.text;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
@@ -1244,11 +1461,11 @@ class _GlowButtonState extends State<_GlowButton> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             boxShadow: _hover
                 ? [
                     BoxShadow(
-                      color: Palette.of(context).accent.withValues(alpha: widget.filled ? 0.35 : 0.16),
+                      color: palette.accent.withValues(alpha: widget.filled ? 0.35 : 0.16),
                       blurRadius: 22,
                     ),
                   ]
@@ -1257,24 +1474,24 @@ class _GlowButtonState extends State<_GlowButton> {
           child: widget.filled
               ? FilledButton.icon(
                   onPressed: widget.onTap,
-                  icon: Icon(widget.icon),
+                  icon: Icon(widget.icon, size: 18),
                   label: Text(widget.label),
                   style: FilledButton.styleFrom(
                     backgroundColor: bg,
                     foregroundColor: fg,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 )
               : OutlinedButton.icon(
                   onPressed: widget.onTap,
-                  icon: Icon(widget.icon),
+                  icon: Icon(widget.icon, size: 18),
                   label: Text(widget.label),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: fg,
-                    side: BorderSide(color: Palette.of(context).accent),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    side: BorderSide(color: palette.accent),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
         ),
