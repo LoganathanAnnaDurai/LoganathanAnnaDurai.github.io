@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_theme.dart';
+import 'experience.dart';
 import 'widgets/atmosphere.dart';
 import 'widgets/reveal.dart';
 
@@ -32,15 +34,27 @@ class _PortfolioPageState extends State<PortfolioPage> {
   final _contact = GlobalKey();
   String _active = 'Home';
   bool _menuOpen = false;
+  Timer? _dayTimer;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_syncActive);
+    _scheduleDayTick();
+  }
+
+  void _scheduleDayTick() {
+    _dayTimer?.cancel();
+    _dayTimer = Timer(ExperienceClock.untilNextDay(), () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleDayTick();
+    });
   }
 
   @override
   void dispose() {
+    _dayTimer?.cancel();
     _scroll.removeListener(_syncActive);
     _scroll.dispose();
     super.dispose();
@@ -320,30 +334,38 @@ class _BrandMark extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: palette.accent),
-            color: palette.accentSoft,
           ),
-          child: Text(
-            'LA',
-            style: TextStyle(
-              color: palette.accent,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              fontSize: 13,
-            ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            'assets/profile.jpg',
+            fit: BoxFit.cover,
+            alignment: const Alignment(0, -0.42),
+            filterQuality: FilterQuality.medium,
           ),
         ),
         const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Loganathan A', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            Text('Flutter and Java', style: TextStyle(color: palette.muted, fontSize: 12)),
+            Text(
+              'Loganathan A',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: MediaQuery.sizeOf(context).width < 980 ? 13 : 14,
+              ),
+            ),
+            Text(
+              'Flutter and Java',
+              style: TextStyle(
+                color: palette.muted,
+                fontSize: MediaQuery.sizeOf(context).width < 980 ? 11 : 12,
+              ),
+            ),
           ],
         ),
       ],
@@ -496,13 +518,13 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Palette.of(context);
-    final titleSize = wide ? 46.0 : 32.0;
+    final titleSize = wide ? 46.0 : 26.0;
     final intro = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '3.5 years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
-          style: TextStyle(fontSize: 15, height: 1.55, color: palette.muted),
+          '${ExperienceClock.yearsText()} years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
+          style: TextStyle(fontSize: wide ? 15 : 13, height: 1.5, color: palette.muted),
         )
             .animate()
             .fadeIn(delay: 240.ms, duration: 650.ms)
@@ -568,7 +590,7 @@ class _Hero extends StatelessWidget {
         Text(
           'Mobile Developer  ·  Flutter and Java',
           style: TextStyle(
-            fontSize: 15,
+            fontSize: wide ? 15 : 13,
             color: palette.gold,
             fontWeight: FontWeight.w700,
           ),
@@ -672,12 +694,15 @@ class _HeroStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MetricGrid(
+    return _MetricGrid(
       items: [
-        _Metric(value: '3.5', label: 'Years of experience'),
-        _Metric(value: '2', label: 'Store releases, Android and iOS'),
-        _Metric(value: 'Chennai', label: 'Tamil Nadu, India'),
-        _Metric(value: 'Flutter', label: 'with Java and Spring Boot'),
+        _Metric(
+          value: ExperienceClock.yearsText(),
+          label: 'Years of experience · ${ExperienceClock.days()} days',
+        ),
+        const _Metric(value: '2', label: 'Store releases, Android and iOS'),
+        const _Metric(value: 'Chennai', label: 'Tamil Nadu, India'),
+        const _Metric(value: 'Flutter', label: 'with Java and Spring Boot'),
       ],
     )
         .animate()
@@ -744,7 +769,7 @@ class _MetricTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: palette.accent,
-                    fontSize: 22,
+                    fontSize: MediaQuery.sizeOf(context).width < 980 ? 18 : 22,
                   ),
             ),
             const SizedBox(height: 4),
@@ -752,7 +777,11 @@ class _MetricTile extends StatelessWidget {
               item.label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.3),
+              style: TextStyle(
+                color: palette.muted,
+                fontSize: MediaQuery.sizeOf(context).width < 980 ? 11 : 12,
+                height: 1.3,
+              ),
             ),
           ],
         ),
@@ -777,13 +806,13 @@ class _About extends StatelessWidget {
           const _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
           const SizedBox(height: 12),
           Text(
-            'Mobile Developer with 3.5 years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
-            style: TextStyle(fontSize: 14, height: 1.55, color: palette.muted),
+            'Mobile Developer with ${ExperienceClock.yearsText()} years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
+            style: TextStyle(fontSize: wide ? 14 : 13, height: 1.5, color: palette.muted),
           ),
           const SizedBox(height: 10),
           Text(
             'Hands-on across requirement discussion, interface development, API integration, data validation, debugging, and production support.',
-            style: TextStyle(fontSize: 14, height: 1.55, color: palette.muted),
+            style: TextStyle(fontSize: wide ? 14 : 13, height: 1.5, color: palette.muted),
           ),
         ],
       ),
@@ -1159,7 +1188,12 @@ class _Heading extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 24)),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontSize: MediaQuery.sizeOf(context).width < 980 ? 20 : 24,
+              ),
+        ),
       ],
     );
   }
@@ -1266,7 +1300,12 @@ class _ProjectCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 20)),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontSize: MediaQuery.sizeOf(context).width < 980 ? 17 : 20,
+                  ),
+            ),
             const SizedBox(height: 10),
             Wrap(
               spacing: 7,
