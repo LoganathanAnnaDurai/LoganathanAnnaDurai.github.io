@@ -11,11 +11,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('experience years increase from one day to the next', () {
-    final first = DateTime(2026, 12, 24);
-    final next = DateTime(2026, 12, 25);
-    expect(ExperienceClock.days(next), ExperienceClock.days(first) + 1);
-    expect(ExperienceClock.years(next), greaterThan(ExperienceClock.years(first)));
+  test('experience is shown in years, months, and days', () {
+    expect(ExperienceClock.short(DateTime(2026, 12, 29)), '3Y 5M 19D');
+    expect(ExperienceClock.long(DateTime(2026, 12, 29)), '3 years, 5 months, 19 days');
+    expect(ExperienceClock.long(DateTime(2024, 8, 11)), '1 year, 1 month, 1 day');
+    expect(ExperienceClock.short(DateTime(2027, 1, 5)), '3Y 5M 26D');
+    expect(ExperienceClock.short(DateTime(2027, 3, 5)), '3Y 7M 23D');
+    expect(ExperienceClock.long(DateTime(2027, 7, 10)), '4 years');
+    expect(ExperienceClock.short(DateTime(2027, 7, 9)), '3Y 11M 29D');
   });
 
   testWidgets('portfolio shows the developer name', (tester) async {
@@ -34,8 +37,7 @@ void main() {
     await tester.pumpWidget(const PortfolioApp());
     await tester.pump();
     expect(find.text('Loganathan A'), findsWidgets);
-    expect(find.textContaining('Years of experience'), findsOneWidget);
-    expect(find.text(ExperienceClock.yearsText()), findsWidgets);
+    expect(find.text(ExperienceClock.short()), findsOneWidget);
     expect(find.text('Chennai'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });

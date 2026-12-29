@@ -523,7 +523,7 @@ class _Hero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${ExperienceClock.yearsText()} years building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
+          '${ExperienceClock.long()} building production mobile applications and the REST APIs behind them. Flutter UI, Dart, BLoC, Java, Spring Boot, and PostgreSQL.',
           style: TextStyle(fontSize: wide ? 15 : 13, height: 1.5, color: palette.muted),
         )
             .animate()
@@ -601,7 +601,7 @@ class _Hero extends StatelessWidget {
       ],
     );
 
-    const stats = _HeroStats();
+    final stats = _HeroStats(experience: ExperienceClock.short());
 
     if (!wide) {
       return Column(
@@ -626,7 +626,7 @@ class _Hero extends StatelessWidget {
           children: [
             Expanded(flex: 7, child: intro),
             const SizedBox(width: 18),
-            const Expanded(flex: 5, child: stats),
+            Expanded(flex: 5, child: stats),
           ],
         ),
       ],
@@ -690,16 +690,15 @@ class _AvailabilityChipState extends State<_AvailabilityChip> with SingleTickerP
 }
 
 class _HeroStats extends StatelessWidget {
-  const _HeroStats();
+  const _HeroStats({required this.experience});
+
+  final String experience;
 
   @override
   Widget build(BuildContext context) {
     return _MetricGrid(
       items: [
-        _Metric(
-          value: ExperienceClock.yearsText(),
-          label: 'Years of experience · ${ExperienceClock.days()} days',
-        ),
+        _Metric(value: experience, label: 'Experience'),
         const _Metric(value: '2', label: 'Store releases, Android and iOS'),
         const _Metric(value: 'Chennai', label: 'Tamil Nadu, India'),
         const _Metric(value: 'Flutter', label: 'with Java and Spring Boot'),
@@ -763,14 +762,17 @@ class _MetricTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              item.value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: palette.accent,
-                    fontSize: MediaQuery.sizeOf(context).width < 980 ? 18 : 22,
-                  ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                item.value,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: palette.accent,
+                      fontSize: MediaQuery.sizeOf(context).width < 980 ? 18 : 22,
+                    ),
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -806,7 +808,7 @@ class _About extends StatelessWidget {
           const _Heading(kicker: '02  About', title: 'A developer who ships production mobile apps'),
           const SizedBox(height: 12),
           Text(
-            'Mobile Developer with ${ExperienceClock.yearsText()} years of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
+            'Mobile Developer with ${ExperienceClock.long()} of experience building production mobile applications and the REST APIs behind them. Owned wHRMS, a human resource management mobile application, as the Flutter developer and structured it with Dart and BLoC. Currently at MaintWiz Technologies, building the full app UI, the eFTC menu for TBM1, TBM2, LTC, and TCM, work orders, speech-to-text, and Java Spring Boot services on PostgreSQL.',
             style: TextStyle(fontSize: wide ? 14 : 13, height: 1.5, color: palette.muted),
           ),
           const SizedBox(height: 10),
